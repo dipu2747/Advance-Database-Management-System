@@ -1,0 +1,1109 @@
+                             AMERICAN INTERNATIONAL
+                              UNIVERSITY-BANGLADESH
+                                      408/1, Kuratoli, Khilkhet, Dhaka 1229, Bangladesh
+
+
+
+Project Name: Make-up class management system
+
+
+  No                Name                   ID                 Program              Contribution
+   1         MD REDWANUL HOQUE         23-50057-1              CSE             25% Updates, Schema
+                                                                               diagram,       Relation
+                                                                               Algebra, Website
+   2             DIPU ROY              23-50420-1                CSE           25%           Exception
+                                                                               Handling,
+                                                                               Normalization
+   3          DIPTA MONI SINHA         23-54437-3                CSE           25%           Exception
+                                                                               Handling
+   4     AKHTAB, SHAH MD. AKIL         21-44736-1                CSE           25% Implicit Locking,
+                                                                               Explicit Locking
+
+
+Course Name: Advance database management system
+Section: B
+
+
+
+
+                                                                                                   1
+Project Updates:
+
+
+Normalization:
+
+0. Entities and cardinality assumptions
+
+Relationship                         Reading                        Cardinality
+                                                                    Teacher (N) :
+Teacher have Department           a department has many teachers
+                                                                    Department (1)
+                                                                    Department (1) : HOD
+Department headed by HOD          one department, one head
+                                                                    (1)
+Teacher teach Class               a teacher teaches many classes Class (N) : Teacher (1)
+Class have Student                students enroll in many classes Class (M) : Student (N)
+Class request Make-up class       a class can be rescheduled more
+                                                                    Class (1) : Request (N)
+request                           than once
+Make-up class request approved by one HOD approves many
+                                                                    Request (N) : HOD (1)
+HOD                               requests
+Make-up class request held in     a room hosts many requests over Request (N) : Classroom
+Classroom                         time                              (1)
+Make-up class request generates   a request can trigger more than Request (1) :
+Notification                      one notice                        Notification (N)
+                                  a notice goes to every student in Notification (M) :
+Notification sent to Student
+                                  the class                         Student (N)
+
+Entity attributes (from the diagram), with primary keys underlined in the source:
+
+      Teacher: id (PK), name, designation, email, address, phone_number (double-circle →
+       multi-valued)
+      Department: id (PK), name, phone
+      HOD: id (PK), name, phone, email
+      Class: id (PK), course_name, section, schedule
+      Make-up class request: id (PK), request_date, proposed_time, approved_date, status
+      Student: id (PK), name, address, email, phone_number (double-circle → multi-valued)
+      Classroom: id (PK), building_name, capacity
+      Notification: notification_id (PK), message, date_time
+
+
+
+
+                                                                                             2
+1. Teacher have Department (N : 1)
+
+UNF: have(t_id, t_name, designation, email, address, phone_number, d_id, d_name, d_phone)
+
+1NF — phone_number is multi-valued, pull it out:
+
+   1. t_id, t_name, designation, email, address, d_id, d_name, d_phone
+   2. t_id, phone_number
+
+2NF — key of relation 1 is t_id alone (single attribute, since many teachers share one
+department), so there's no partial dependency to remove. Unchanged.
+
+3NF — t_id → d_id → d_name, d_phone is a transitive dependency (department attributes
+depend on d_id, not directly on t_id). Split it out:
+
+   1. t_id, t_name, designation, email, address, d_id (FK)
+   2. d_id, d_name, d_phone
+   3. t_id, phone_number
+
+
+
+2. Department headed by HOD (1 : 1)
+
+UNF: head(d_id, d_name, d_phone, h_id, h_name, h_phone, h_email)
+
+1NF — no multi-valued attributes. Unchanged.
+
+2NF — this is exactly the head example from your slides: split department attributes from HOD
+attributes (department name/phone belong to d_id; HOD name/phone/email belong to h_id):
+
+   1. d_id, d_name, d_phone
+   2. h_id, h_name, h_phone, h_email
+
+3NF — no transitive dependency left. Unchanged.
+
+3. Teacher teach Class (N : 1)
+
+UNF: teach(c_id, course_name, section, schedule, t_id, t_name, designation, email, address,
+phone_number)
+
+1NF — remove multi-valued phone_number:
+
+   1. c_id, course_name, section, schedule, t_id, t_name, designation, email, address
+   2. t_id, phone_number
+
+
+
+                                                                                                3
+2NF — key of relation 1 is c_id alone (many classes, one teacher each) → no partial
+dependency. Unchanged.
+
+3NF — c_id → t_id → t_name, designation, email, address is transitive. Split:
+
+   1. c_id, course_name, section, schedule, t_id (FK)
+   2. t_id, t_name, designation, email, address
+   3. t_id, phone_number
+
+
+
+4. Class have Student (M : N)
+
+UNF: enroll(c_id, course_name, section, schedule, s_id, s_name, address, email, phone_number)
+
+1NF — remove multi-valued phone_number:
+
+   1. c_id, course_name, section, schedule, s_id, s_name, address, email
+   2. s_id, phone_number
+
+2NF — because the relationship is M:N, the real key of relation 1 is the composite (c_id, s_id).
+course_name, section, schedule depend only on c_id (partial dependency); s_name, address,
+email depend only on s_id (partial dependency). Remove both:
+
+   1.   c_id, course_name, section, schedule
+   2.   s_id, s_name, address, email
+   3.   c_id, s_id — the enrollment bridge table itself
+   4.   s_id, phone_number
+
+3NF — each relation is already a single atomic entity; nothing transitive left. Unchanged.
+
+5. Class request Make-up class request (1 : N)
+
+UNF: request(r_id, request_date, proposed_time, approved_date, status, c_id, course_name,
+section, schedule)
+
+1NF — no multi-valued attributes. Unchanged.
+
+2NF — key is r_id alone (many requests per class) → no partial dependency. Unchanged.
+
+3NF — r_id → c_id → course_name, section, schedule is transitive. Split:
+
+   1. r_id, request_date, proposed_time, approved_date, status, c_id (FK)
+   2. c_id, course_name, section, schedule
+
+6. Make-up class request approved by HOD (N : 1)
+
+                                                                                                   4
+UNF: approve(r_id, request_date, proposed_time, approved_date, status, h_id, h_name,
+h_phone, h_email)
+
+1NF — unchanged (atomic).
+
+2NF — key r_id alone → no partial dependency.
+
+3NF — r_id → h_id → h_name, h_phone, h_email is transitive. Split:
+
+   1. r_id, request_date, proposed_time, approved_date, status, h_id (FK)
+   2. h_id, h_name, h_phone, h_email
+
+7. Make-up class request held in Classroom (N : 1)
+
+UNF: held_in(r_id, request_date, proposed_time, approved_date, status, room_id,
+building_name, capacity)
+
+1NF — unchanged.
+
+2NF — key r_id alone → no partial dependency.
+
+3NF — r_id → room_id → building_name, capacity is transitive. Split:
+
+   1. r_id, request_date, proposed_time, approved_date, status, room_id (FK)
+   2. room_id, building_name, capacity
+
+
+
+8. Make-up class request generates Notification (1 : N)
+
+UNF: generates(n_id, message, date_time, r_id, request_date, proposed_time, approved_date,
+status)
+
+1NF — unchanged.
+
+2NF — key n_id alone (many notifications per request) → no partial dependency.
+
+3NF — n_id → r_id → request_date, proposed_time, approved_date, status is transitive. Split:
+
+   1. n_id, message, date_time, r_id (FK)
+   2. r_id, request_date, proposed_time, approved_date, status
+
+
+
+9. Notification sent to Student (M : N)
+
+
+                                                                                               5
+UNF: sent_to(n_id, message, date_time, s_id, s_name, address, email, phone_number)
+
+1NF — remove multi-valued phone_number:
+
+   1. n_id, message, date_time, s_id, s_name, address, email
+   2. s_id, phone_number
+
+2NF — M:N → composite key (n_id, s_id). message, date_time depend only on n_id; s_name,
+address, email depend only on s_id. Split:
+
+   1.   n_id, message, date_time
+   2.   s_id, s_name, address, email
+   3.   n_id, s_id — the notification-recipient bridge table
+   4.   s_id, phone_number
+
+3NF — already atomic. Unchanged.
+
+
+
+Temporary Tables:
+
+   1. t_id, t_name, designation, email, address, d_id (FK)
+   2. d_id, d_name, d_phone
+   3. t_id, phone_number
+   4. d_id, d_name, d_phone
+   5. h_id, h_name, h_phone, h_email
+   6. c_id, course_name, section, schedule, t_id (FK)
+   7. t_id, t_name, designation, email, address
+   8. t_id, phone_number
+   9. c_id, course_name, section, schedule
+   10. s_id, s_name, address, email
+   11. c_id, s_id — the enrollment bridge table itself
+   12. s_id, phone_number
+   13. r_id, request_date, proposed_time, approved_date, status, c_id (FK)
+   14. c_id, course_name, section, schedule
+   15. r_id, request_date, proposed_time, approved_date, status, h_id (FK)
+   16. h_id, h_name, h_phone, h_email
+   17. r_id, request_date, proposed_time, approved_date, status, room_id (FK)
+   18. room_id, building_name, capacity
+   19. n_id, message, date_time, r_id (FK)
+   20. r_id, request_date, proposed_time, approved_date, status
+   21. n_id, message, date_time
+   22. s_id, s_name, address, email
+   23. n_id, s_id — the notification-recipient bridge table
+   24. s_id, phone_number
+
+
+                                                                                          6
+Final Tables:
+
+   1. t_id, t_name, designation, email, address, d_id (FK)
+   2. d_id, d_name, d_phone
+   3. t_id, phone_number
+   4. h_id, h_name, h_phone, h_email
+   5. c_id, course_name, section, schedule, t_id (FK)
+   6. c_id, course_name, section, schedule
+   7. s_id, s_name, address, email
+   8. c_id, s_id — Enrollment bridge
+   9. s_id, phone_number
+   10. r_id, request_date, proposed_time, approved_date, status, c_id (FK)
+   11. r_id, request_date, proposed_time, approved_date, status, h_id (FK)
+   12. r_id, request_date, proposed_time, approved_date, status, room_id (FK)
+   13. room_id, building_name, capacity
+   14. n_id, message, date_time, r_id (FK)
+   15. n_id, s_id — Notification-Recipient bridge
+
+
+
+10. Merge the repeated tables
+
+No. Final Table           Attributes
+1 Department              d_id PK, d_name, d_phone, h_id FK
+2 HOD                     h_id PK, h_name, h_phone, h_email
+3 Teacher                 t_id PK, t_name, designation, email, address, d_id FK
+4 Teacher_Phone           t_id FK, phone_number — PK(t_id, phone_number)
+5 Class                   c_id PK, course_name, section, schedule, t_id FK
+6 Student                 s_id PK, s_name, address, email
+7 Student_Phone           s_id FK, phone_number — PK(s_id, phone_number)
+8 Enrollment              c_id FK, s_id FK — PK(c_id, s_id)
+                          r_id PK, request_date, proposed_time, approved_date, status,
+9 Makeup_Class_Request
+                          c_id FK, h_id FK, room_id FK
+10 Classroom              room_id PK, building_name, capacity
+11 Notification           n_id PK, message, date_time, r_id FK
+12 Notification_Recipient n_id FK, s_id FK — PK(n_id, s_id)
+
+
+
+
+                                                                                         7
+Schema Diagram:
+
+
+
+
+                  8
+New tables find out the modify normalization (Notification_Recipient)
+
+Table creation using SQL:
+
+           Notification_Recipient
+
+CREATE TABLE Notification_Recipient (
+
+     notif_id NUMBER,
+
+     s_id NUMBER,
+
+     PRIMARY KEY (notif_id, s_id),
+
+     FOREIGN KEY (notif_id)
+
+          REFERENCES Notification(notif_id),
+
+     FOREIGN KEY (s_id)
+
+          REFERENCES Student(s_id)
+
+);
+
+
+
+
+                                                                        9
+Data Insertion Using SQL:
+
+      Notification_Recipient
+
+
+INSERT INTO Notification_Recipient VALUES (9001, 1001);
+INSERT INTO Notification_Recipient VALUES (9002, 1002);
+INSERT INTO Notification_Recipient VALUES (9003, 1003);
+INSERT INTO Notification_Recipient VALUES (9004, 1004);
+INSERT INTO Notification_Recipient VALUES (9005, 1005);
+
+
+
+
+                                                          10
+Table data show:
+   1. HOD Table:
+      Select * from HOD;
+
+
+
+
+   2. Department Table:
+        Select * from Department;
+
+
+
+
+                                    11
+3. Teacher Table:
+   Select * from Teacher;
+
+
+
+
+4. TeacherPhone Table:
+   Select * from TeacherPhone;
+
+
+
+
+                                 12
+5. Class Table:
+
+   Select * from Class;
+
+
+
+
+6. Student table:
+   Select * from Student;
+
+
+
+
+                            13
+7. StudentEmail table:
+    Select * from StudentEmail;
+
+
+
+
+                                  14
+8. StudentPhone table:
+
+   Select * from StudentPhone;
+
+
+
+
+9. Classroom table:
+   select * from Classroom ;
+
+
+
+
+                                 15
+10. MakeupClassRequest table:
+
+   select * from MakeupClassRequest;
+
+
+
+
+11. Notification table:
+
+   select * from Notification ;
+
+
+
+
+                                       16
+12. Notification_Recipient table:
+
+   select * from Notification_Recipient;
+
+
+
+
+                                           17
+Implicit & Explicit locking:
+Query: Write a commit in the classroom table
+
+
+
+
+                                               18
+Query: Write a rollback in the classroom table
+
+
+
+
+                                                 19
+Implicit Locking:
+
+Query 1: Update Make-up Class Request Status
+
+Question:
+Write a PL/SQL program using implicit locking to update the status of a Make-up Class
+Request.
+
+
+DECLARE
+  v_req_id NUMBER := 502;
+BEGIN
+  UPDATE MakeupClassRequest
+  SET status = 'Approved',
+    approved_date = SYSDATE
+  WHERE req_id = v_req_id;
+
+  COMMIT;
+
+  DBMS_OUTPUT.PUT_LINE('Make-up class request approved successfully.');
+END;
+/
+
+
+
+
+                                                                                    20
+Query 2: Update Classroom Capacity
+
+Question:
+Write a PL/SQL program using implicit locking to update the capacity of a classroom.
+
+
+DECLARE
+  v_room_id NUMBER := 1;
+BEGIN
+  UPDATE Classroom
+  SET capacity = capacity + 5
+  WHERE room_id = v_room_id;
+
+  COMMIT;
+
+  DBMS_OUTPUT.PUT_LINE('Classroom capacity updated successfully.');
+END;
+/
+
+
+
+
+Explicit Locking:
+
+Query 1: Lock a Make-up Class Request
+
+                                                                                       21
+Question:
+Write a PL/SQL program using explicit locking to lock a Make-up Class Request before
+updating its status.
+
+
+DECLARE
+  v_req MakeupClassRequest%ROWTYPE;
+BEGIN
+  SELECT *
+  INTO v_req
+  FROM MakeupClassRequest
+  WHERE req_id = 502
+  FOR UPDATE;
+
+  UPDATE MakeupClassRequest
+  SET status = 'Approved',
+    approved_date = SYSDATE
+  WHERE req_id = 502;
+
+  COMMIT;
+
+  DBMS_OUTPUT.PUT_LINE('Request locked and approved successfully.');
+END;
+/
+
+
+
+
+                                                                                   22
+Query 2: Lock a Classroom Before Updating Capacity
+
+Question:
+Write a PL/SQL program using explicit locking to lock a classroom before updating its
+capacity.
+
+DECLARE
+  v_capacity Classroom.capacity%TYPE;
+BEGIN
+  SELECT capacity
+  INTO v_capacity
+  FROM Classroom
+  WHERE room_id = 1
+  FOR UPDATE;
+
+  UPDATE Classroom
+  SET capacity = v_capacity + 5
+  WHERE room_id = 1;
+
+  COMMIT;
+
+  DBMS_OUTPUT.PUT_LINE('Classroom locked and capacity updated.');
+END;
+
+
+
+                                                                                        23
+Exception Handling of Advance PL/SQL:
+
+
+1.Stored Function
+Question 1
+Write a PL/SQL stored function to return the name of a student using the Student ID.
+
+
+CREATE OR REPLACE FUNCTION get_student_name(p_sid NUMBER)
+RETURN VARCHAR2
+IS
+ v_name Student.s_name%TYPE;
+BEGIN
+ SELECT s_name
+ INTO v_name
+ FROM Student
+ WHERE s_id = p_sid;
+
+
+                                                                                       24
+    RETURN v_name;
+
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No student found with ID ' || p_sid);
+    RETURN NULL;
+    WHEN TOO_MANY_ROWS THEN
+    DBMS_OUTPUT.PUT_LINE('Multiple students found with ID ' || p_sid);
+    RETURN NULL;
+    WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+    RETURN NULL;
+END;
+/
+
+
+
+
+SELECT get_student_name(1001) FROM dual;
+
+
+                                                                         25
+Question 2
+Write a PL/SQL stored function to return the name of a teacher using the Teacher ID.
+CREATE OR REPLACE FUNCTION get_teacher_name(p_tid NUMBER)
+RETURN VARCHAR2
+IS
+ v_name Teacher.t_name%TYPE;
+BEGIN
+ SELECT t_name
+ INTO v_name
+ FROM Teacher
+ WHERE t_id = p_tid;
+
+
+ RETURN v_name;
+
+
+
+
+                                                                                       26
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No teacher found with ID ' || p_tid);
+    RETURN NULL;
+    WHEN TOO_MANY_ROWS THEN
+    DBMS_OUTPUT.PUT_LINE('Multiple teachers found with ID ' || p_tid);
+    RETURN NULL;
+    WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+    RETURN NULL;
+END;
+/
+Call the function
+SELECT get_teacher_name(1) FROM dual;
+
+
+
+
+2. Stored Procedure
+Question 1
+
+
+                                                                         27
+Write a PL/SQL stored procedure to display the name of a student using Student ID.
+CREATE OR REPLACE PROCEDURE show_student(p_sid NUMBER)
+IS
+    v_name Student.s_name%TYPE;
+BEGIN
+    SELECT s_name
+    INTO v_name
+    FROM Student
+    WHERE s_id = p_sid;
+
+
+    DBMS_OUTPUT.PUT_LINE(v_name);
+
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+     DBMS_OUTPUT.PUT_LINE('No student found with ID ' || p_sid);
+    WHEN TOO_MANY_ROWS THEN
+     DBMS_OUTPUT.PUT_LINE('Multiple students found with ID ' || p_sid);
+    WHEN OTHERS THEN
+     DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+Execute:
+BEGIN
+    show_student(1001);
+END;
+/
+
+
+
+
+                                                                                     28
+Question 2
+Write a PL/SQL stored procedure to update the status of a Make-up Class Request to 'Approved'
+using Request ID.
+CREATE OR REPLACE PROCEDURE update_status(p_req NUMBER)
+IS
+ e_invalid_request EXCEPTION;
+BEGIN
+ UPDATE MakeupClassRequest
+ SET status = 'Approved'
+ WHERE req_id = p_req;
+
+
+ IF SQL%NOTFOUND THEN
+     RAISE e_invalid_request;
+ END IF;
+
+
+ COMMIT;
+
+                                                                                           29
+EXCEPTION
+    WHEN e_invalid_request THEN
+     DBMS_OUTPUT.PUT_LINE('Invalid Request ID: ' || p_req || '. No record updated.');
+    WHEN OTHERS THEN
+     ROLLBACK;
+     DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+Execute:
+BEGIN
+    update_status(501);
+END; /
+
+
+
+
+3. Table-Based Record
+Question 1
+Write a PL/SQL program using a table-based record (%ROWTYPE) to retrieve and display a
+teacher's information.
+
+                                                                                         30
+DECLARE
+    v_teacher Teacher%ROWTYPE;
+BEGIN
+    SELECT *
+    INTO v_teacher
+    FROM Teacher
+    WHERE t_id = 1;
+
+
+    DBMS_OUTPUT.PUT_LINE(v_teacher.t_name);
+
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+     DBMS_OUTPUT.PUT_LINE('No teacher found with the given ID.');
+    WHEN TOO_MANY_ROWS THEN
+     DBMS_OUTPUT.PUT_LINE('More than one teacher matched the given ID.');
+    WHEN OTHERS THEN
+     DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+                                                                            31
+Question 2
+Write a PL/SQL program using a table-based record (%ROWTYPE) to retrieve and display a
+student's information.
+DECLARE
+ v_student Student%ROWTYPE;
+BEGIN
+ SELECT *
+ INTO v_student
+ FROM Student
+ WHERE s_id = 1001;
+
+
+ DBMS_OUTPUT.PUT_LINE(v_student.s_name);
+
+
+EXCEPTION
+ WHEN NO_DATA_FOUND THEN
+  DBMS_OUTPUT.PUT_LINE('No student found with the given ID.');
+ WHEN TOO_MANY_ROWS THEN
+
+                                                                                         32
+     DBMS_OUTPUT.PUT_LINE('More than one student matched the given ID.');
+    WHEN OTHERS THEN
+     DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+4. Explicit Cursor
+Question 1
+Write a PL/SQL program using an explicit cursor to display the names of all students.
+DECLARE
+    CURSOR c IS SELECT s_name FROM Student;
+    v_name Student.s_name%TYPE;
+BEGIN
+    OPEN c;
+    LOOP
+     FETCH c INTO v_name;
+     EXIT WHEN c%NOTFOUND;
+
+
+                                                                                        33
+    DBMS_OUTPUT.PUT_LINE(v_name);
+    END LOOP;
+    CLOSE c;
+
+
+EXCEPTION
+    WHEN OTHERS THEN
+    IF c%ISOPEN THEN
+     CLOSE c;
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+Question 2
+Write a PL/SQL program using an explicit cursor to display the names of all teachers.
+DECLARE
+
+
+                                                                                        34
+    CURSOR c IS
+     SELECT t_name FROM Teacher;
+    v_name Teacher.t_name%TYPE;
+BEGIN
+    OPEN c;
+    LOOP
+     FETCH c INTO v_name;
+     EXIT WHEN c%NOTFOUND;
+     DBMS_OUTPUT.PUT_LINE(v_name);
+    END LOOP;
+    CLOSE c;
+
+
+EXCEPTION
+    WHEN OTHERS THEN
+     IF c%ISOPEN THEN
+      CLOSE c;
+     END IF;
+     DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+                                                                     35
+5. Cursor-Based Record
+Question 1
+Write a PL/SQL program using a cursor-based record to display all student names.
+DECLARE
+ CURSOR c IS
+  SELECT * FROM Student;
+ rec c%ROWTYPE;
+BEGIN
+ OPEN c;
+ LOOP
+  FETCH c INTO rec;
+  EXIT WHEN c%NOTFOUND;
+  DBMS_OUTPUT.PUT_LINE(rec.s_name);
+ END LOOP;
+ CLOSE c;
+
+
+
+
+                                                                                   36
+EXCEPTION
+    WHEN OTHERS THEN
+    IF c%ISOPEN THEN
+     CLOSE c;
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+Question 2
+Write a PL/SQL program using a cursor-based record to display all teacher names.
+DECLARE
+    CURSOR c IS
+    SELECT * FROM Teacher;
+    rec c%ROWTYPE;
+BEGIN
+
+
+                                                                                   37
+    OPEN c;
+    LOOP
+    FETCH c INTO rec;
+    EXIT WHEN c%NOTFOUND;
+    DBMS_OUTPUT.PUT_LINE(rec.t_name);
+    END LOOP;
+    CLOSE c;
+
+
+EXCEPTION
+    WHEN OTHERS THEN
+    IF c%ISOPEN THEN
+     CLOSE c;
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+                                                                    38
+6. Row-Level Trigger
+Question 1
+Write a row-level trigger that displays a message whenever a new student is inserted into the
+Student table.
+CREATE OR REPLACE TRIGGER trg_student_insert
+AFTER INSERT ON Student
+FOR EACH ROW
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Student Added');
+
+
+EXCEPTION
+    WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Trigger Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+Question 2
+
+                                                                                                39
+Write a row-level trigger that displays a message whenever a teacher record is updated.
+CREATE OR REPLACE TRIGGER trg_teacher_update
+AFTER UPDATE ON Teacher
+FOR EACH ROW
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Teacher Updated');
+
+
+EXCEPTION
+    WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Trigger Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+7. Statement-Level Trigger
+Question 1
+Write a statement-level trigger that displays a message whenever a record is deleted from the
+Student table.
+
+                                                                                                40
+CREATE OR REPLACE TRIGGER trg_student_delete
+AFTER DELETE ON Student
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Student Record Deleted');
+
+
+EXCEPTION
+    WHEN OTHERS THEN
+     DBMS_OUTPUT.PUT_LINE('Trigger Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+Question 2
+Write a statement-level trigger that displays a message whenever a new teacher record is inserted
+into the Teacher table.
+CREATE OR REPLACE TRIGGER trg_teacher_insert
+AFTER INSERT ON Teacher
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Teacher Table Modified');
+
+                                                                                               41
+EXCEPTION
+    WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Trigger Error ' || SQLCODE || ': ' || SQLERRM);
+END;
+/
+
+
+
+
+8. Package
+Question 1
+Write a PL/SQL package named student_pkg that contains a procedure to display a student's
+name using Student ID.
+Package specification:
+
+
+CREATE OR REPLACE PACKAGE student_pkg IS
+
+                                                                                            42
+    PROCEDURE show_student(p_sid NUMBER);
+END;
+/
+Package body:
+
+
+CREATE OR REPLACE PACKAGE BODY student_pkg IS
+    PROCEDURE show_student(p_sid NUMBER)
+    IS
+     v_name Student.s_name%TYPE;
+    BEGIN
+     SELECT s_name
+     INTO v_name
+     FROM Student
+     WHERE s_id = p_sid;
+     DBMS_OUTPUT.PUT_LINE(v_name);
+    EXCEPTION
+     WHEN NO_DATA_FOUND THEN
+         DBMS_OUTPUT.PUT_LINE('No student found with ID ' || p_sid);
+     WHEN TOO_MANY_ROWS THEN
+         DBMS_OUTPUT.PUT_LINE('Multiple students found with ID ' || p_sid);
+     WHEN OTHERS THEN
+         DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+    END show_student;
+END student_pkg;
+/
+
+
+
+
+                                                                              43
+Question 2
+Write a PL/SQL package named teacher_pkg that contains a function to return the total number
+of teachers.
+Package specification:
+
+
+CREATE OR REPLACE PACKAGE teacher_pkg IS
+    FUNCTION total_teacher RETURN NUMBER;
+END;
+/
+Package body:
+
+
+CREATE OR REPLACE PACKAGE BODY teacher_pkg IS
+    FUNCTION total_teacher
+    RETURN NUMBER
+    IS
+     total NUMBER;
+    BEGIN
+
+                                                                                           44
+     SELECT COUNT(*)
+     INTO total
+     FROM Teacher;
+     RETURN total;
+    EXCEPTION
+     WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('No teacher records found.');
+      RETURN 0;
+     WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('Error ' || SQLCODE || ': ' || SQLERRM);
+      RETURN NULL;
+    END total_teacher;
+END teacher_pkg;
+/
+
+
+
+
+                                                                      45
+Relational Algebra:
+Query 1 — Find all students of DBMS class
+
+Question:
+Find the names and IDs of all students who are enrolled in the DBMS class.
+
+Relational Algebra:
+
+πs_id, s_name(σcourse_name=′DBMS′(Student ⋈ Student.class_id=Class.class_id Class))
+
+Query 2 — Find teacher of the DBMS class
+
+Question:
+Find the name of the teacher who teaches the DBMS class.
+
+Relational Algebra:
+
+πt_name ( σcourse_name = ′DBMS′(Class ⋈ Class.t_id=Teacher.t_id Teacher))
+
+Query 3 — Find all approved make-up class requests
+Question:
+Find the request ID, requested date, and proposed time of all approved make-up class requests.
+Relational Algebra:
+π req_id, requested_date, proposed_time(σstatus=′Approved′(MakeupClassRequest))
+Query 4 — Find make-up requests with classroom information
+Question:
+Find the request ID, building name, and classroom capacity for each make-up class
+Request.
+Relational Algebra:
+πreq_id, building_name, capacity (MakeupClassRequest
+⋈ MakeupClassRequest.room_id=Classroom.room_idClassroom)
+Query 5 — Find students who received notifications.
+Question:
+Find the names of students who received notifications about make-up classes.
+Relational Algebra:
+πs_id, s_name ( Notification ⋈ Notification.s_id=Student.s_id Student)
+                                                                                                 46
+
